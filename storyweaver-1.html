@@ -1,0 +1,963 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>StoryWeaver</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,800;1,600&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --ink:#0d0d0f;--ink-soft:#3d3d45;--ink-faint:#8a8a99;
+  --paper:#faf9f6;--paper-warm:#f2ede6;--paper-card:#ffffff;
+  --gold:#c9a84c;--gold-light:#e8cc7e;--gold-dim:rgba(201,168,76,0.15);
+  --border:#e4dfd6;--shadow:0 1px 3px rgba(13,13,15,0.06),0 4px 16px rgba(13,13,15,0.06);
+  --shadow-lg:0 8px 32px rgba(13,13,15,0.12);--radius:14px;
+  --safe-bottom:env(safe-area-inset-bottom,0px);
+}
+.dark{
+  --ink:#f0ede8;--ink-soft:#c4bfb5;--ink-faint:#7a7570;
+  --paper:#141210;--paper-warm:#1c1916;--paper-card:#211e1b;
+  --border:#302c28;--shadow:0 1px 3px rgba(0,0,0,0.3),0 4px 16px rgba(0,0,0,0.2);
+  --shadow-lg:0 8px 32px rgba(0,0,0,0.4);
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;user-select:none;}
+input,textarea{user-select:text;-webkit-user-select:text;}
+body{font-family:'DM Sans',sans-serif;background:var(--paper);color:var(--ink);overflow:hidden;height:100vh;width:100vw;display:flex;flex-direction:column;transition:background .3s,color .3s;}
+
+/* HEADER */
+header{height:60px;padding:0 18px;display:flex;align-items:center;justify-content:space-between;background:var(--paper-card);border-bottom:1px solid var(--border);flex-shrink:0;z-index:10;}
+.brand{display:flex;align-items:center;gap:10px;cursor:pointer;font-family:'Playfair Display',serif;font-size:20px;font-weight:800;color:var(--ink);}
+.brand-dot{width:8px;height:8px;background:var(--gold);border-radius:50%;box-shadow:0 0 0 3px var(--gold-dim);}
+.header-right{display:flex;align-items:center;gap:10px;}
+.icon-btn{background:none;border:none;width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:17px;cursor:pointer;color:var(--ink-faint);}
+.save-pill{display:none;background:var(--gold);color:#fff;border:none;padding:7px 16px;border-radius:99px;font-size:13px;font-family:'DM Sans',sans-serif;font-weight:600;cursor:pointer;}
+.save-pill:active{opacity:.85;}
+
+/* NAV BAR */
+.nav-bar{display:flex;background:var(--paper-card);border-top:1px solid var(--border);flex-shrink:0;padding-bottom:var(--safe-bottom);}
+.nav-item{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;padding:10px 4px 8px;cursor:pointer;border:none;background:none;color:var(--ink-faint);font-family:'DM Sans',sans-serif;font-size:10px;font-weight:600;letter-spacing:.5px;transition:color .2s;}
+.nav-item.active{color:var(--gold);}
+.nav-icon{font-size:20px;}
+
+.main{flex:1;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;padding:20px 16px calc(16px + var(--safe-bottom));scroll-behavior:smooth;}
+.main::-webkit-scrollbar{width:0;}
+/* Mode coach : pas de padding, layout flex colonne */
+.main.coach-mode{padding:0;overflow:hidden;display:flex;flex-direction:column;}
+.view{display:none;animation:fadeSlide .28s ease both;}
+.view.active{display:block;}
+#view-coach.active{display:flex;flex-direction:column;flex:1;}
+
+@keyframes fadeSlide{from{opacity:0;transform:translateY(10px);}to{opacity:1;transform:translateY(0);}}
+.hero{position:relative;overflow:hidden;background:var(--ink);border-radius:20px;padding:28px 24px 24px;margin-bottom:20px;box-shadow:var(--shadow-lg);}
+.hero-noise{position:absolute;inset:0;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.08'/%3E%3C/svg%3E");opacity:.4;pointer-events:none;}
+.hero-label{font-size:11px;letter-spacing:2px;font-weight:600;color:var(--gold);text-transform:uppercase;margin-bottom:12px;}
+.hero h2{font-family:'Playfair Display',serif;font-size:26px;font-weight:800;color:#f0ede8;line-height:1.25;margin-bottom:10px;}
+.hero p{font-size:14px;color:#9a9590;line-height:1.6;margin-bottom:22px;}
+.hero-btn{background:var(--gold);color:#1a1400;border:none;padding:13px 22px;border-radius:99px;font-weight:700;font-family:'DM Sans',sans-serif;font-size:14px;cursor:pointer;display:inline-flex;align-items:center;gap:8px;box-shadow:0 4px 12px rgba(201,168,76,.35);}
+.hero-btn:active{opacity:.85;}
+.quick-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:24px;}
+.quick-card{background:var(--paper-card);border:1px solid var(--border);border-radius:var(--radius);padding:18px 14px;display:flex;flex-direction:column;align-items:center;gap:10px;cursor:pointer;text-align:center;box-shadow:var(--shadow);}
+.quick-card:active{transform:scale(.97);}
+.quick-icon{font-size:26px;}
+.quick-label{font-size:13px;font-weight:600;color:var(--ink-soft);}
+.section-label{font-size:11px;letter-spacing:2px;font-weight:600;color:var(--ink-faint);text-transform:uppercase;margin-bottom:14px;}
+.story-row{background:var(--paper-card);border:1px solid var(--border);border-radius:var(--radius);padding:14px 16px;display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;cursor:pointer;box-shadow:var(--shadow);}
+.story-row:active{transform:scale(.98);}
+.story-name{font-size:15px;font-weight:600;}
+.story-date{font-size:12px;color:var(--ink-faint);margin-top:2px;}
+.empty-state{text-align:center;padding:40px 20px;color:var(--ink-faint);font-size:14px;}
+.empty-icon{font-size:36px;margin-bottom:10px;opacity:.5;}
+
+/* EDITOR */
+.ed-top{display:flex;gap:10px;margin-bottom:16px;align-items:center;}
+.title-input{flex:1;background:transparent;color:var(--ink);border:none;border-bottom:2px solid var(--border);padding:8px 2px;font-family:'Playfair Display',serif;font-size:20px;font-weight:600;outline:none;transition:border-color .2s;}
+.title-input:focus{border-color:var(--gold);}
+.ai-pill{background:linear-gradient(135deg,#9b59b6,#6c3483);color:#fff;border:none;padding:9px 16px;border-radius:99px;font-size:13px;font-weight:600;font-family:'DM Sans',sans-serif;cursor:pointer;white-space:nowrap;box-shadow:0 4px 12px rgba(108,52,131,.3);}
+.ai-pill:active{opacity:.85;}
+.metrics{background:var(--paper-warm);border-radius:var(--radius);padding:10px 14px;display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;font-size:13px;font-weight:500;color:var(--ink-soft);}
+.export-btn{background:none;border:none;font-size:13px;font-weight:600;color:var(--gold);cursor:pointer;font-family:'DM Sans',sans-serif;}
+.act-block{margin-bottom:22px;}
+.act-header{display:flex;align-items:center;gap:10px;margin-bottom:10px;}
+.act-num{width:26px;height:26px;background:var(--gold-dim);border:1.5px solid var(--gold);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:var(--gold);flex-shrink:0;}
+.act-title{font-size:14px;font-weight:600;color:var(--ink-soft);}
+.act-sub{font-size:11px;color:var(--gold);font-weight:500;}
+textarea{width:100%;min-height:88px;background:var(--paper-card);color:var(--ink);border:1px solid var(--border);border-radius:10px;padding:12px;font-size:14px;font-family:'DM Sans',sans-serif;line-height:1.65;resize:none;outline:none;transition:border-color .2s,box-shadow .2s;box-shadow:var(--shadow);}
+textarea:focus{border-color:var(--gold);box-shadow:0 0 0 3px var(--gold-dim);}
+.prompter{background:var(--ink);border-radius:var(--radius);padding:18px;margin-top:4px;min-height:80px;}
+.prompter-label{font-size:10px;letter-spacing:2px;font-weight:600;color:var(--gold);text-transform:uppercase;margin-bottom:10px;}
+.prompter-text{font-size:14px;line-height:1.7;color:#c4bfb5;}
+
+/* ACADEMIE */
+.acad-hero{background:linear-gradient(135deg,#1a0a2e,#2d1b4e);border-radius:20px;padding:24px;margin-bottom:20px;box-shadow:var(--shadow-lg);}
+.acad-hero h2{font-family:'Playfair Display',serif;font-size:22px;color:#f0ede8;margin-bottom:6px;}
+.acad-hero p{font-size:13px;color:#a090c0;line-height:1.6;}
+.module-tabs{display:flex;gap:8px;margin-bottom:20px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none;}
+.module-tabs::-webkit-scrollbar{display:none;}
+.tab-btn{flex-shrink:0;padding:8px 16px;border-radius:99px;border:1.5px solid var(--border);background:var(--paper-card);color:var(--ink-soft);font-size:13px;font-weight:600;font-family:'DM Sans',sans-serif;cursor:pointer;transition:all .2s;}
+.tab-btn.active{background:var(--gold);color:#1a1400;border-color:var(--gold);}
+.module-content{display:none;}
+.module-content.active{display:block;}
+
+/* LESSON CARDS */
+.lesson-card{background:var(--paper-card);border:1px solid var(--border);border-radius:var(--radius);padding:18px;margin-bottom:14px;box-shadow:var(--shadow);cursor:pointer;}
+.lesson-card:active{transform:scale(.98);}
+.lesson-tag{display:inline-block;font-size:10px;font-weight:700;letter-spacing:1px;text-transform:uppercase;padding:3px 10px;border-radius:99px;margin-bottom:10px;}
+.tag-gold{background:var(--gold-dim);color:var(--gold);}
+.tag-purple{background:rgba(155,89,182,.15);color:#9b59b6;}
+.tag-blue{background:rgba(52,152,219,.15);color:#3498db;}
+.tag-green{background:rgba(39,174,96,.15);color:#27ae60;}
+.tag-red{background:rgba(231,76,60,.15);color:#e74c3c;}
+.lesson-title{font-family:'Playfair Display',serif;font-size:17px;font-weight:600;margin-bottom:8px;line-height:1.3;}
+.lesson-body{font-size:14px;color:var(--ink-soft);line-height:1.7;}
+.lesson-quote{border-left:3px solid var(--gold);padding:10px 14px;margin:12px 0;background:var(--gold-dim);border-radius:0 8px 8px 0;font-style:italic;font-size:14px;color:var(--ink-soft);}
+.lesson-tip{background:var(--paper-warm);border-radius:10px;padding:12px 14px;margin-top:12px;font-size:13px;color:var(--ink-soft);display:flex;gap:10px;align-items:flex-start;}
+.tip-icon{font-size:18px;flex-shrink:0;}
+.exercise-box{background:linear-gradient(135deg,#1a0a2e,#2d1b4e);border-radius:12px;padding:16px;margin-top:14px;}
+.exercise-label{font-size:10px;letter-spacing:2px;font-weight:700;color:#a090c0;text-transform:uppercase;margin-bottom:8px;}
+.exercise-text{font-size:14px;color:#f0ede8;line-height:1.65;}
+.orateur-card{background:var(--paper-card);border:1px solid var(--border);border-radius:var(--radius);padding:16px;margin-bottom:12px;display:flex;gap:14px;box-shadow:var(--shadow);}
+.orateur-avatar{width:52px;height:52px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:24px;flex-shrink:0;}
+.orateur-name{font-size:15px;font-weight:700;margin-bottom:3px;}
+.orateur-desc{font-size:13px;color:var(--ink-faint);line-height:1.5;margin-bottom:8px;}
+.orateur-lesson{font-size:13px;color:var(--ink-soft);line-height:1.6;}
+.orateur-quote{font-size:13px;font-style:italic;color:var(--gold);margin-top:8px;line-height:1.5;}
+
+/* IA COACH */
+.coach-hero{background:linear-gradient(135deg,#0a1628,#1a3050);border-radius:20px;padding:24px;margin-bottom:20px;}
+.coach-hero h2{font-family:'Playfair Display',serif;font-size:20px;color:#f0ede8;margin-bottom:6px;}
+.coach-hero p{font-size:13px;color:#8090b0;line-height:1.6;}
+.coach-topics{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:20px;}
+.topic-chip{padding:8px 14px;border-radius:99px;border:1.5px solid var(--border);background:var(--paper-card);color:var(--ink-soft);font-size:13px;font-weight:500;cursor:pointer;transition:all .2s;}
+.topic-chip.selected{background:var(--gold);color:#1a1400;border-color:var(--gold);}
+.coach-input-area{background:var(--paper-card);border:1px solid var(--border);border-radius:var(--radius);padding:16px;margin-bottom:16px;box-shadow:var(--shadow);}
+.coach-input-label{font-size:12px;font-weight:600;color:var(--ink-faint);margin-bottom:8px;letter-spacing:.5px;}
+.coach-textarea{width:100%;min-height:80px;background:var(--paper-warm);color:var(--ink);border:1.5px solid var(--border);border-radius:10px;padding:10px;font-size:14px;font-family:'DM Sans',sans-serif;line-height:1.6;resize:none;outline:none;}
+.coach-textarea:focus{border-color:var(--gold);}
+.coach-ask-btn{width:100%;background:var(--gold);color:#1a1400;border:none;padding:14px;border-radius:var(--radius);font-size:15px;font-weight:700;font-family:'DM Sans',sans-serif;cursor:pointer;box-shadow:0 4px 12px rgba(201,168,76,.3);}
+.coach-ask-btn:active{opacity:.85;}
+.coach-response{background:var(--paper-card);border:1px solid var(--border);border-radius:var(--radius);padding:18px;margin-top:16px;box-shadow:var(--shadow);display:none;}
+.coach-response.show{display:block;}
+.response-label{font-size:10px;letter-spacing:2px;font-weight:700;color:var(--gold);text-transform:uppercase;margin-bottom:12px;}
+.response-text{font-size:14px;color:var(--ink-soft);line-height:1.8;white-space:pre-wrap;}
+
+/* ARCHIVE */
+.arch-header{display:flex;align-items:center;gap:14px;margin-bottom:22px;}
+.back-btn{width:38px;height:38px;background:var(--paper-card);border:1px solid var(--border);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:17px;color:var(--ink-soft);cursor:pointer;box-shadow:var(--shadow);}
+.arch-title{font-family:'Playfair Display',serif;font-size:22px;font-weight:800;}
+.proj-card{background:var(--paper-card);border:1px solid var(--border);border-radius:var(--radius);padding:16px;display:flex;align-items:center;margin-bottom:10px;cursor:pointer;box-shadow:var(--shadow);gap:14px;}
+.proj-card:active{transform:scale(.98);}
+.proj-indicator{width:4px;align-self:stretch;border-radius:99px;background:var(--gold);flex-shrink:0;}
+.proj-info{flex:1;min-width:0;}
+.proj-name{font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.proj-meta{font-size:12px;color:var(--ink-faint);margin-top:3px;}
+.del-btn{background:none;border:none;font-size:18px;padding:6px;cursor:pointer;opacity:.5;}
+
+/* ÉCRAN CLÉ API */
+.apikey-screen{position:fixed;inset:0;z-index:999;background:var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:32px 24px;}
+.apikey-logo{font-family:'Playfair Display',serif;font-size:28px;font-weight:800;color:#f0ede8;margin-bottom:6px;display:flex;align-items:center;gap:10px;}
+.apikey-dot{width:10px;height:10px;background:var(--gold);border-radius:50%;box-shadow:0 0 0 4px rgba(201,168,76,0.2);}
+.apikey-sub{font-size:13px;color:#7a7570;margin-bottom:36px;text-align:center;}
+.apikey-card{background:#1c1916;border:1px solid #302c28;border-radius:20px;padding:24px;width:100%;max-width:400px;}
+.apikey-label{font-size:11px;letter-spacing:2px;font-weight:600;color:var(--gold);text-transform:uppercase;margin-bottom:10px;}
+.apikey-desc{font-size:13px;color:#9a9590;line-height:1.65;margin-bottom:16px;}
+.apikey-input{width:100%;padding:12px 14px;border-radius:12px;border:1.5px solid #302c28;background:#141210;color:#f0ede8;font-size:14px;font-family:'DM Sans',sans-serif;outline:none;letter-spacing:.5px;transition:border-color .2s;}
+.apikey-input:focus{border-color:var(--gold);}
+.apikey-btn{width:100%;margin-top:14px;background:var(--gold);color:#1a1400;border:none;padding:14px;border-radius:12px;font-size:15px;font-weight:700;font-family:'DM Sans',sans-serif;cursor:pointer;box-shadow:0 4px 16px rgba(201,168,76,.3);transition:opacity .15s;}
+.apikey-btn:active{opacity:.85;}
+.apikey-hint{margin-top:16px;font-size:12px;color:#5a5550;text-align:center;line-height:1.6;}
+.apikey-hint a{color:var(--gold);text-decoration:none;}
+.apikey-error{margin-top:10px;font-size:13px;color:#e74c3c;text-align:center;display:none;}
+.apikey-change{background:none;border:none;color:var(--ink-faint);font-size:12px;font-family:'DM Sans',sans-serif;cursor:pointer;text-decoration:underline;padding:4px;}
+.msg-user{align-self:flex-end;max-width:80%;background:var(--gold);color:#1a1400;padding:10px 14px;border-radius:18px 18px 4px 18px;font-size:14px;line-height:1.55;font-weight:500;}
+.msg-ai{align-self:flex-start;max-width:92%;background:var(--paper-card);border:1px solid var(--border);padding:14px 16px;border-radius:4px 18px 18px 18px;font-size:14px;line-height:1.75;color:var(--ink-soft);box-shadow:var(--shadow);}
+.msg-ai p{margin-bottom:10px;}
+.msg-ai p:last-child{margin-bottom:0;}
+.msg-ai strong{color:var(--ink);font-weight:600;}
+.msg-ai em{font-style:italic;color:var(--ink);}
+.msg-ai .ai-section-title{font-family:'Playfair Display',serif;font-size:15px;font-weight:600;color:var(--ink);margin:12px 0 6px;border-bottom:1px solid var(--border);padding-bottom:4px;}
+.msg-ai .ai-tip{background:var(--gold-dim);border-left:3px solid var(--gold);padding:8px 12px;border-radius:0 8px 8px 0;margin:10px 0;font-size:13px;color:var(--ink-soft);}
+.msg-ai .ai-exercise{background:linear-gradient(135deg,#1a0a2e,#2d1b4e);padding:12px 14px;border-radius:10px;margin:10px 0;font-size:13px;color:#e0d8f0;line-height:1.65;}
+.msg-ai .ai-exercise-label{font-size:10px;letter-spacing:1.5px;font-weight:700;color:#a090c0;text-transform:uppercase;margin-bottom:6px;}
+.msg-ai .ai-quote{font-style:italic;color:var(--gold);font-size:13px;border-left:2px solid var(--gold);padding-left:10px;margin:10px 0;}
+.typing-dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--ink-faint);animation:blink 1.2s infinite;}
+.typing-dot:nth-child(2){animation-delay:.2s;}
+.typing-dot:nth-child(3){animation-delay:.4s;}
+@keyframes blink{0%,80%,100%{opacity:.2;}40%{opacity:1;}}
+.ai-loading{display:none;position:fixed;inset:0;z-index:100;background:rgba(13,13,15,.55);backdrop-filter:blur(4px);align-items:center;justify-content:center;flex-direction:column;gap:16px;}
+.ai-loading.show{display:flex;}
+.ai-spinner{width:48px;height:48px;border:3px solid rgba(201,168,76,.2);border-top-color:var(--gold);border-radius:50%;animation:spin .8s linear infinite;}
+@keyframes spin{to{transform:rotate(360deg);}}
+.ai-loading-text{color:#f0ede8;font-size:14px;font-weight:500;}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand" onclick="switchView('home')">
+    <div class="brand-dot"></div>StoryWeaver
+  </div>
+  <div class="header-right">
+    <button class="icon-btn" onclick="toggleTheme()" title="Changer de thème">🌓</button>
+    <button class="icon-btn" onclick="resetApiKey()" title="Changer la clé API" style="font-size:13px;">🔑</button>
+    <button id="saveBtn" class="save-pill" onclick="saveCurrentProject()">Enregistrer</button>
+  </div>
+</header>
+
+<div class="main" id="mainScroll">
+
+  <!-- HOME -->
+  <section id="view-home" class="view active">
+    <div class="hero">
+      <div class="hero-noise"></div>
+      <div class="hero-label">Prise de parole</div>
+      <h2>Captivez chaque audience que vous rencontrez</h2>
+      <p>Structurez vos récits, maîtrisez votre voix, inspirez-vous des plus grands.</p>
+      <button class="hero-btn" onclick="gotoEditor()">✦ Nouvelle histoire</button>
+    </div>
+    <div class="quick-grid">
+      <div class="quick-card" onclick="switchView('histoire')">
+        <div class="quick-icon">📁</div>
+        <div class="quick-label" id="projectCountLabel">0 projets</div>
+      </div>
+      <div class="quick-card" onclick="switchView('academie')">
+        <div class="quick-icon">🎓</div>
+        <div class="quick-label">Académie</div>
+      </div>
+    </div>
+    <div class="section-label">Récentes</div>
+    <div id="recentList"></div>
+  </section>
+
+  <!-- EDITOR -->
+  <section id="view-editor" class="view">
+    <div class="ed-top">
+      <input type="text" id="projectTitle" class="title-input" placeholder="Titre de l'histoire…">
+      <button class="ai-pill" onclick="triggerAI()">✨ IA</button>
+    </div>
+    <div class="metrics">
+      <div>⏱️ <span id="metricTime">0m 00s</span></div>
+      <div>📝 <span id="metricWords">0 mots</span></div>
+      <button class="export-btn" onclick="exportPDF()">📤 PDF</button>
+    </div>
+    <div class="act-block">
+      <div class="act-header">
+        <div class="act-num">1</div>
+        <div><div class="act-title">L'Accroche & Le Contexte</div><div class="act-sub">L'Exorde — posez la scène</div></div>
+      </div>
+      <textarea id="act1" placeholder="Il y a trois ans, j'étais face à une salle de 500 personnes…"></textarea>
+    </div>
+    <div class="act-block">
+      <div class="act-header">
+        <div class="act-num">2</div>
+        <div><div class="act-title">Le Conflit & Le Défi</div><div class="act-sub">Le Nœud — créez la tension</div></div>
+      </div>
+      <textarea id="act2" placeholder="Mais un matin, tout a basculé…"></textarea>
+    </div>
+    <div class="act-block">
+      <div class="act-header">
+        <div class="act-num">3</div>
+        <div><div class="act-title">La Chute & La Leçon</div><div class="act-sub">La Résolution — laissez une trace</div></div>
+      </div>
+      <textarea id="act3" placeholder="C'est là que j'ai compris que…"></textarea>
+    </div>
+    <div class="prompter">
+      <div class="prompter-label">✦ Prompteur</div>
+      <div class="prompter-text" id="prompterText">Votre texte s'affichera ici…</div>
+    </div>
+  </section>
+
+  <!-- ACADEMIE -->
+  <section id="view-academie" class="view">
+    <div class="acad-hero">
+      <h2>🎓 Académie Oratoire</h2>
+      <p>Les techniques des plus grands orateurs du monde, condensées pour vous.</p>
+    </div>
+    <div class="module-tabs">
+      <button class="tab-btn active" onclick="showModule('storytelling')">Storytelling</button>
+      <button class="tab-btn" onclick="showModule('diction')">Diction</button>
+      <button class="tab-btn" onclick="showModule('scene')">Scène</button>
+      <button class="tab-btn" onclick="showModule('orateurs')">Grands Orateurs</button>
+      <button class="tab-btn" onclick="showModule('astuces')">Astuces Pro</button>
+    </div>
+
+    <!-- MODULE STORYTELLING -->
+    <div id="module-storytelling" class="module-content active">
+      <div class="lesson-card">
+        <div class="lesson-tag tag-gold">Structure</div>
+        <div class="lesson-title">La règle des 3 actes — universelle et imparable</div>
+        <div class="lesson-body">Toute grande histoire suit cette loi : un avant, une rupture, un après. Le cerveau humain est câblé pour cette structure. C'est pourquoi Pixar, les TED Talks et les grands discours politiques l'utilisent tous.</div>
+        <div class="lesson-quote">"Une histoire sans tension est un rapport d'activité." — Robert McKee</div>
+        <div class="lesson-tip"><span class="tip-icon">💡</span><span>Votre accroche doit créer une question dans l'esprit de l'audience. Pas une réponse — une question. Cela les tient captifs.</span></div>
+      </div>
+      <div class="lesson-card">
+        <div class="lesson-tag tag-purple">Émotions</div>
+        <div class="lesson-title">Le principe SUCCES de Chip Heath</div>
+        <div class="lesson-body">Les histoires mémorables ont 6 caractéristiques : <strong>S</strong>imple, <strong>U</strong>ninattendu, <strong>C</strong>oncret, <strong>C</strong>rédible, <strong>E</strong>motionnel, <strong>S</strong>tory. Une idée qui coche toutes ces cases devient virale naturellement.</div>
+        <div class="exercise-box">
+          <div class="exercise-label">🏋️ Exercice</div>
+          <div class="exercise-text">Prenez votre dernière histoire. Notez-la de 1 à 3 sur chacun des 6 critères. Les critères avec 1 sont vos angles à améliorer.</div>
+        </div>
+      </div>
+      <div class="lesson-card">
+        <div class="lesson-tag tag-blue">Technique TED</div>
+        <div class="lesson-title">L'idée centrale — une seule phrase, tout le reste en découle</div>
+        <div class="lesson-body">Chaque TED Talk part d'une "idée qui vaut la peine d'être partagée" formulable en une phrase. Avant d'écrire quoi que ce soit, répondez : <em>quelle est la seule chose que je veux que mon audience retienne dans 10 ans ?</em></div>
+        <div class="lesson-tip"><span class="tip-icon">⚡</span><span>Si vous ne pouvez pas résumer votre message en une phrase, votre audience ne pourra pas le retenir non plus.</span></div>
+      </div>
+      <div class="lesson-card">
+        <div class="lesson-tag tag-green">Persuasion</div>
+        <div class="lesson-title">Le triangle d'Aristote — Ethos, Pathos, Logos</div>
+        <div class="lesson-body"><strong>Ethos</strong> : votre crédibilité (pourquoi devrait-on vous écouter ?). <strong>Pathos</strong> : l'émotion (faites ressentir avant de faire réfléchir). <strong>Logos</strong> : la logique (chiffres, preuves, faits). Les meilleurs discours dosent les trois.</div>
+        <div class="lesson-quote">"Les gens oublient ce que vous dites. Ils n'oublient jamais ce que vous leur avez fait ressentir." — Maya Angelou</div>
+      </div>
+    </div>
+
+    <!-- MODULE DICTION -->
+    <div id="module-diction" class="module-content">
+      <div class="lesson-card">
+        <div class="lesson-tag tag-gold">Voix</div>
+        <div class="lesson-title">Les 4 leviers de votre voix</div>
+        <div class="lesson-body">Votre voix a 4 paramètres : <strong>Tempo</strong> (vitesse), <strong>Ton</strong> (hauteur), <strong>Timbre</strong> (qualité), <strong>Volume</strong>. Les orateurs d'exception les varient consciemment. Une voix monotone tue n'importe quelle histoire.</div>
+        <div class="exercise-box">
+          <div class="exercise-label">🎙️ Exercice — Variation de tempo</div>
+          <div class="exercise-text">Lisez une phrase à voix haute, très lentement. Puis très vite. Puis à vitesse normale. Sentez la différence d'impact. Le silence avant une révélation clé vaut de l'or.</div>
+        </div>
+      </div>
+      <div class="lesson-card">
+        <div class="lesson-tag tag-purple">Articulation</div>
+        <div class="lesson-title">Les virelangues — entraînement quotidien</div>
+        <div class="lesson-body">Les grands acteurs et orateurs s'échauffent la bouche avant de parler. Ces exercices renforcent les muscles de l'articulation.</div>
+        <div class="lesson-tip"><span class="tip-icon">🗣️</span><span><strong>Virelangue 1 :</strong> "Un chasseur sachant chasser sait chasser sans son chien." — Répétez 5x en accélérant.</span></div>
+        <div class="lesson-tip"><span class="tip-icon">🗣️</span><span><strong>Virelangue 2 :</strong> "Je suis ce que je suis et si je suis ce que je suis, qu'est-ce que je suis ?" — Répétez 3x.</span></div>
+        <div class="lesson-tip"><span class="tip-icon">🗣️</span><span><strong>Virelangue 3 :</strong> "Seize cents jacasseurs." — Dites-le 10x de suite, de plus en plus vite.</span></div>
+      </div>
+      <div class="lesson-card">
+        <div class="lesson-tag tag-blue">Respiration</div>
+        <div class="lesson-title">Respirez comme un chanteur d'opéra</div>
+        <div class="lesson-body">La voix naît dans le ventre, pas dans la gorge. La respiration diaphragmatique donne de la puissance, de la profondeur et élimine le chevrotement de stress.</div>
+        <div class="exercise-box">
+          <div class="exercise-label">🌬️ Exercice — Technique 4-7-8</div>
+          <div class="exercise-text">Inspirez par le nez pendant 4 secondes. Retenez 7 secondes. Expirez lentement pendant 8 secondes. Faites-le 3x avant de monter sur scène. Votre voix sera immédiatement plus grave et posée.</div>
+        </div>
+      </div>
+      <div class="lesson-card">
+        <div class="lesson-tag tag-red">Rythme</div>
+        <div class="lesson-title">Le silence est une arme, pas une faiblesse</div>
+        <div class="lesson-body">La plupart des orateurs débutants fuient le silence avec des "euh", "donc", "en fait". Les experts l'utilisent comme ponctuation. Un silence de 3 secondes avant une révélation multiplie son impact par 10.</div>
+        <div class="lesson-quote">"La musique est l'espace entre les notes." — Claude Debussy</div>
+        <div class="lesson-tip"><span class="tip-icon">💡</span><span>Entraînez-vous à marquer une pause de 2 secondes avant chaque phrase importante. Comptez mentalement : 1, 2… puis parlez.</span></div>
+      </div>
+    </div>
+
+    <!-- MODULE SCENE -->
+    <div id="module-scene" class="module-content">
+      <div class="lesson-card">
+        <div class="lesson-tag tag-gold">Corps</div>
+        <div class="lesson-title">Le langage corporel selon Amy Cuddy</div>
+        <div class="lesson-body">Amy Cuddy (Harvard) a démontré que votre posture change votre chimie cérébrale avant même de parler. La "Power Pose" — bras ouverts, torse droit — augmente la testostérone et réduit le cortisol (stress).</div>
+        <div class="exercise-box">
+          <div class="exercise-label">💪 Power Pose — 2 minutes avant de parler</div>
+          <div class="exercise-text">Allez aux toilettes. Tenez-vous droit, les pieds écartés à largeur d'épaules, les mains sur les hanches ou levées en V. Restez 2 minutes. Vous monterez sur scène transformé.</div>
+        </div>
+      </div>
+      <div class="lesson-card">
+        <div class="lesson-tag tag-purple">Regard</div>
+        <div class="lesson-title">Le contact visuel — la technique des îlots</div>
+        <div class="lesson-body">Ne balayez pas la salle du regard. Choisissez une personne, finissez une pensée complète en la regardant (3-5 secondes), puis passez à une autre. Le public entier se sent ainsi personnellement interpellé.</div>
+        <div class="lesson-tip"><span class="tip-icon">👁️</span><span>Divisez mentalement la salle en 6 zones (avant/milieu/fond × gauche/droite). Parlez à chaque zone alternativement.</span></div>
+      </div>
+      <div class="lesson-card">
+        <div class="lesson-tag tag-blue">Gestes</div>
+        <div class="lesson-title">Les gestes qui renforcent, ceux qui détruisent</div>
+        <div class="lesson-body"><strong>✅ Gestes qui renforcent :</strong> mains ouvertes (honnêteté), gestes larges (vision grande), pointer avec toute la main (inclusif). <br><br><strong>❌ À éviter :</strong> croiser les bras, toucher son visage, mains dans les poches, pointer avec l'index (agressif).</div>
+        <div class="lesson-tip"><span class="tip-icon">🤲</span><span>Règle d'or : vos mains doivent toujours être visibles quand vous parlez. La visibilité des mains crée inconsciemment la confiance.</span></div>
+      </div>
+      <div class="lesson-card">
+        <div class="lesson-tag tag-green">Stress</div>
+        <div class="lesson-title">Reframer le trac — votre allié secret</div>
+        <div class="lesson-body">Le trac est de l'adrénaline. L'adrénaline aiguise vos sens, accélère votre pensée, rend votre voix plus dynamique. Les orateurs expérimentés ne cherchent pas à éliminer le trac — ils le redirigent.</div>
+        <div class="lesson-quote">"Je ne guéris jamais de mon trac. Je le transforme en énergie." — Céline Dion</div>
+        <div class="lesson-tip"><span class="tip-icon">🔥</span><span>Dites-vous mentalement : "Je suis excité" plutôt que "J'ai peur". Même physiologie, état d'esprit radicalement différent.</span></div>
+      </div>
+    </div>
+
+    <!-- MODULE ORATEURS -->
+    <div id="module-orateurs" class="module-content">
+      <div class="orateur-card">
+        <div class="orateur-avatar" style="background:#1a3a1a;">🌍</div>
+        <div>
+          <div class="orateur-name">Nelson Mandela</div>
+          <div class="orateur-desc">Leader sud-africain, symbole de la réconciliation mondiale.</div>
+          <div class="orateur-lesson"><strong>Sa technique :</strong> La pause calculée et la voix basse. Mandela parlait lentement, presque à contrecourant. Plus il baissait la voix, plus l'audience se penchait vers lui.</div>
+          <div class="orateur-quote">"Cela semble toujours impossible, jusqu'à ce que ce soit accompli."</div>
+        </div>
+      </div>
+      <div class="orateur-card">
+        <div class="orateur-avatar" style="background:#1a1a3a;">🎤</div>
+        <div>
+          <div class="orateur-name">Barack Obama</div>
+          <div class="orateur-desc">44e président des États-Unis, orateur considéré comme l'un des meilleurs de l'histoire moderne.</div>
+          <div class="orateur-lesson"><strong>Sa technique :</strong> Le triptyque répétitif. "Yes we can." Il utilise la répétition en 3 temps pour ancrer son message. Il construit aussi toujours une tension narrative avant la résolution.</div>
+          <div class="orateur-quote">"Le changement ne viendra pas si nous attendons une autre personne ou un autre moment."</div>
+        </div>
+      </div>
+      <div class="orateur-card">
+        <div class="orateur-avatar" style="background:#3a1a1a;">🔬</div>
+        <div>
+          <div class="orateur-name">Steve Jobs</div>
+          <div class="orateur-desc">Co-fondateur d'Apple, maître de la présentation produit.</div>
+          <div class="orateur-lesson"><strong>Sa technique :</strong> Le "One More Thing" — créer l'anticipation et la surprise. Ses keynotes étaient structurées comme des pièces de théâtre, avec des actes, une tension croissante et un climax mémorable.</div>
+          <div class="orateur-quote">"Rester simple est plus dur que d'être complexe."</div>
+        </div>
+      </div>
+      <div class="orateur-card">
+        <div class="orateur-avatar" style="background:#2a1a3a;">💫</div>
+        <div>
+          <div class="orateur-name">Chimamanda Ngozi Adichie</div>
+          <div class="orateur-desc">Écrivaine nigériane, TED Talk "The Danger of a Single Story" — plus de 30M de vues.</div>
+          <div class="orateur-lesson"><strong>Sa technique :</strong> Raconter l'universel à travers le particulier. Elle part toujours d'une expérience très personnelle et intime pour toucher quelque chose d'universellement humain.</div>
+          <div class="orateur-quote">"Les histoires ont été utilisées pour déposséder. Mais les histoires peuvent aussi humaniser et réparer."</div>
+        </div>
+      </div>
+      <div class="orateur-card">
+        <div class="orateur-avatar" style="background:#1a2a3a;">🧠</div>
+        <div>
+          <div class="orateur-name">Simon Sinek</div>
+          <div class="orateur-desc">Auteur de "Start With Why", TED Talk parmi les plus regardés de l'histoire.</div>
+          <div class="orateur-lesson"><strong>Sa technique :</strong> Le Cercle d'Or — Pourquoi → Comment → Quoi. La plupart communiquent dans l'ordre inverse. Commencer par le Pourquoi active la partie émotionnelle du cerveau.</div>
+          <div class="orateur-quote">"Les gens n'achètent pas ce que vous faites. Ils achètent pourquoi vous le faites."</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- MODULE ASTUCES -->
+    <div id="module-astuces" class="module-content">
+      <div class="lesson-card">
+        <div class="lesson-tag tag-gold">Préparation</div>
+        <div class="lesson-title">La règle des 10 000 répétitions</div>
+        <div class="lesson-body">Les grands orateurs ne lisent pas leurs notes — ils les ont intégrées. Répétez votre discours à voix haute, debout, au moins 10 fois. Pas dans votre tête. À voix haute. La bouche doit connaître les mots, pas seulement le cerveau.</div>
+        <div class="lesson-tip"><span class="tip-icon">🎯</span><span>Enregistrez-vous en vidéo. C'est inconfortable mais c'est le feedback le plus puissant qui existe.</span></div>
+      </div>
+      <div class="lesson-card">
+        <div class="lesson-tag tag-purple">Mémorisation</div>
+        <div class="lesson-title">Le palais de la mémoire des orateurs romains</div>
+        <div class="lesson-body">Cicéron utilisait la technique du "loci" : associer chaque partie de son discours à un lieu physique qu'il connaissait bien. Imaginez votre trajet habituel et placez chaque idée clé à un endroit précis de ce trajet.</div>
+        <div class="exercise-box">
+          <div class="exercise-label">🏛️ Exercice</div>
+          <div class="exercise-text">Choisissez votre maison. Placez : l'accroche à la porte d'entrée, le conflit dans le salon, la résolution dans la cuisine. Fermez les yeux et "marchez" dans votre maison pour répéter.</div>
+        </div>
+      </div>
+      <div class="lesson-card">
+        <div class="lesson-tag tag-blue">Improvisation</div>
+        <div class="lesson-title">La technique "Oui, et…" du théâtre d'impro</div>
+        <div class="lesson-body">En impro, la règle d'or est "Oui, et…" — accepter ce qui se passe et construire dessus. En prise de parole, si vous perdez le fil, acceptez-le et construisez depuis là : "Ce que je viens de dire m'amène à quelque chose d'essentiel…"</div>
+        <div class="lesson-tip"><span class="tip-icon">🎭</span><span>Rejoignez un club de théâtre ou d'impro. Un semestre d'impro vaut 10 ans de cours de communication.</span></div>
+      </div>
+      <div class="lesson-card">
+        <div class="lesson-tag tag-green">Connexion</div>
+        <div class="lesson-title">L'ouverture qui crée une complicité instantanée</div>
+        <div class="lesson-body">Commencez par faire quelque chose d'inattendu : une question rhétorique, un silence, une statistique choquante, ou une histoire personnelle vulnérable. L'audience décide si elle "entre" dans votre monde dans les 30 premières secondes.</div>
+        <div class="lesson-quote">"Vous avez 30 secondes pour que l'audience vous donne sa confiance. Ou 30 minutes pour la conquérir à la sueur de votre front." — Carmine Gallo</div>
+      </div>
+      <div class="lesson-card">
+        <div class="lesson-tag tag-red">Erreurs</div>
+        <div class="lesson-title">Les 5 erreurs qui tuent n'importe quel discours</div>
+        <div class="lesson-body">
+          <strong>1. Lire ses notes</strong> — brise le contact.<br>
+          <strong>2. S'excuser d'être nerveux</strong> — l'audience ne le voyait pas avant.<br>
+          <strong>3. Parler trop vite</strong> — signe de panique.<br>
+          <strong>4. Commencer par "Bonjour je suis…"</strong> — commencez par l'accroche.<br>
+          <strong>5. Finir avec "J'ai fini"</strong> — finissez avec impact, une phrase mémorable.
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- COACH IA -->
+  <section id="view-coach" class="view" style="display:flex;flex-direction:column;height:100%;padding:0;">
+    <!-- Suggestions chips (cachées après premier message) -->
+    <div id="coachSuggestions" style="padding:16px 16px 0;overflow-y:auto;">
+      <div class="coach-hero" style="position:relative;">
+        <h2>✦ Coach IA</h2>
+        <p>Je vous connais. Chaque conseil est calibré sur votre profil et vos défis réels.</p>
+        <button onclick="openProfileModal()" style="margin-top:14px;background:rgba(255,255,255,0.12);border:1px solid rgba(255,255,255,0.2);color:#e0d8f0;padding:8px 16px;border-radius:99px;font-size:12px;font-weight:600;font-family:'DM Sans',sans-serif;cursor:pointer;letter-spacing:.5px;">⚙️ Modifier mon profil</button>
+      </div>
+      <div class="section-label">Questions rapides</div>
+      <div class="coach-topics">
+        <div class="topic-chip" onclick="sendQuickTopic('Comment faire pour que les gens arrêtent de me couper la parole ?')">🛑 Me couper</div>
+        <div class="topic-chip" onclick="sendQuickTopic('Comment apprivoiser le silence au lieu de le fuir ?')">🤫 Silence</div>
+        <div class="topic-chip" onclick="sendQuickTopic('Quand je capte enfin l attention je panique, comment corriger ça ?')">😰 Panique</div>
+        <div class="topic-chip" onclick="sendQuickTopic('Comment parler avec la fluidité et la présence du Prophète Muhammad ?')">✨ Éloquence</div>
+        <div class="topic-chip" onclick="sendQuickTopic('Comment m améliorer dans les dialogues spontanés en tant qu introverti ?')">💬 Dialogue</div>
+        <div class="topic-chip" onclick="sendQuickTopic('Donne-moi un exercice quotidien adapté à mon profil')">🏋️ Exercice</div>
+        <div class="topic-chip" onclick="sendQuickTopic('Comment transformer mon introversion en force oratoire ?')">💪 Introversion</div>
+      </div>
+    </div>
+    <!-- Zone de chat -->
+    <div id="chatMessages" style="flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:14px;"></div>
+    <!-- Barre d'envoi fixe -->
+    <div id="chatInputBar" style="padding:12px 16px calc(12px + var(--safe-bottom));background:var(--paper-card);border-top:1px solid var(--border);display:flex;gap:10px;align-items:flex-end;">
+      <textarea id="coachQuestion" placeholder="Posez votre question…" rows="1"
+        style="flex:1;min-height:42px;max-height:120px;padding:10px 14px;border-radius:22px;border:1.5px solid var(--border);background:var(--paper-warm);font-size:14px;font-family:'DM Sans',sans-serif;resize:none;outline:none;line-height:1.5;overflow-y:auto;"
+        oninput="autoResize(this)" onkeydown="chatKeydown(event)"></textarea>
+      <button onclick="askCoach()" style="width:42px;height:42px;border-radius:50%;background:var(--gold);border:none;font-size:18px;cursor:pointer;flex-shrink:0;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 12px rgba(201,168,76,.35);">↑</button>
+    </div>
+  </section>
+
+  <!-- MODAL PROFIL -->
+  <div id="profileModal" style="display:none;position:fixed;inset:0;z-index:200;background:rgba(13,13,15,0.7);backdrop-filter:blur(6px);padding:24px;align-items:center;justify-content:center;">
+    <div style="background:var(--paper-card);border-radius:20px;padding:24px;width:100%;max-width:420px;box-shadow:var(--shadow-lg);">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;">
+        <div style="font-family:'Playfair Display',serif;font-size:20px;font-weight:800;">Mon Profil</div>
+        <button onclick="document.getElementById('profileModal').style.display='none'" style="background:none;border:none;font-size:22px;cursor:pointer;color:var(--ink-faint);">×</button>
+      </div>
+      <div style="margin-bottom:16px;">
+        <div style="font-size:12px;font-weight:600;color:var(--ink-faint);letter-spacing:.5px;margin-bottom:6px;">VOTRE PRÉNOM</div>
+        <input id="profPrenom" type="text" placeholder="Ex : Moussa" style="width:100%;padding:10px 14px;border-radius:10px;border:1.5px solid var(--border);background:var(--paper-warm);color:var(--ink);font-size:14px;font-family:'DM Sans',sans-serif;outline:none;">
+      </div>
+      <div style="margin-bottom:16px;">
+        <div style="font-size:12px;font-weight:600;color:var(--ink-faint);letter-spacing:.5px;margin-bottom:6px;">VOTRE OBJECTIF PRINCIPAL</div>
+        <textarea id="profObjectif" placeholder="Ex : Parler avec fluidité en public sans paniquer quand j'ai l'attention…" style="width:100%;min-height:70px;padding:10px 14px;border-radius:10px;border:1.5px solid var(--border);background:var(--paper-warm);color:var(--ink);font-size:14px;font-family:'DM Sans',sans-serif;outline:none;resize:none;"></textarea>
+      </div>
+      <div style="margin-bottom:20px;">
+        <div style="font-size:12px;font-weight:600;color:var(--ink-faint);letter-spacing:.5px;margin-bottom:6px;">CONTEXTE (optionnel)</div>
+        <textarea id="profContexte" placeholder="Ex : Je suis étudiant à Bamako, je parle souvent devant 20-30 personnes…" style="width:100%;min-height:60px;padding:10px 14px;border-radius:10px;border:1.5px solid var(--border);background:var(--paper-warm);color:var(--ink);font-size:14px;font-family:'DM Sans',sans-serif;outline:none;resize:none;"></textarea>
+      </div>
+      <button onclick="saveProfile()" style="width:100%;background:var(--gold);color:#1a1400;border:none;padding:14px;border-radius:var(--radius);font-size:15px;font-weight:700;font-family:'DM Sans',sans-serif;cursor:pointer;box-shadow:0 4px 12px rgba(201,168,76,.3);">✦ Enregistrer mon profil</button>
+    </div>
+  </div>
+
+  <!-- ARCHIVE -->
+  <section id="view-histoire" class="view">
+    <div class="arch-header">
+      <button class="back-btn" onclick="switchView('home')">←</button>
+      <div class="arch-title">Mes histoires</div>
+    </div>
+    <div id="allList"></div>
+  </section>
+
+</div>
+
+<!-- ÉCRAN CLÉ API -->
+<div class="apikey-screen" id="apikeyScreen">
+  <div class="apikey-logo"><div class="apikey-dot"></div>StoryWeaver</div>
+  <div class="apikey-sub">Votre coach personnel en éloquence</div>
+  <div class="apikey-card">
+    <div class="apikey-label">✦ Activation — 100% Gratuit</div>
+    <div class="apikey-desc">StoryWeaver utilise Google Gemini — entièrement gratuit, sans carte bancaire. Obtenez votre clé sur <strong style="color:var(--gold)">aistudio.google.com</strong> → "Get API Key" → "Create API key". La clé commence par <strong style="color:var(--gold)">AIza...</strong></div>
+    <input class="apikey-input" id="apikeyInput" type="password" placeholder="AIzaSy..." autocomplete="off" spellcheck="false">
+    <div class="apikey-error" id="apikeyError">Clé invalide. Elle doit commencer par AIza</div>
+    <button class="apikey-btn" onclick="validateApiKey()">✦ Activer StoryWeaver</button>
+    <div class="apikey-hint">
+      🔒 Votre clé reste uniquement sur votre appareil.<br><br>
+      <a href="https://aistudio.google.com/apikey" target="_blank">→ Obtenir ma clé gratuite</a>
+    </div>
+  </div>
+</div>
+
+<!-- NAV BAR -->
+<nav class="nav-bar">
+  <button class="nav-item active" id="nav-home" onclick="switchView('home')">
+    <span class="nav-icon">🏠</span>Accueil
+  </button>
+  <button class="nav-item" id="nav-editor" onclick="gotoEditor()">
+    <span class="nav-icon">✍️</span>Éditeur
+  </button>
+  <button class="nav-item" id="nav-academie" onclick="switchView('academie')">
+    <span class="nav-icon">🎓</span>Académie
+  </button>
+  <button class="nav-item" id="nav-coach" onclick="switchView('coach')">
+    <span class="nav-icon">🤖</span>Coach IA
+  </button>
+</nav>
+
+<!-- AI LOADING -->
+<div class="ai-loading" id="aiLoading">
+  <div class="ai-spinner"></div>
+  <div class="ai-loading-text" id="aiLoadingText">Génération en cours…</div>
+</div>
+
+<script>
+let projects=[];let currentId=null;let isDark=false;
+
+// ── GESTION CLÉ API ──
+let API_KEY = '';
+
+function getApiKey(){ return localStorage.getItem('sw_apikey') || ''; }
+
+function validateApiKey(){
+  const input = document.getElementById('apikeyInput').value.trim();
+  const err = document.getElementById('apikeyError');
+  if(!input.startsWith('AIza') || input.length < 20){
+    err.style.display = 'block';
+    err.innerText = 'Format invalide. La clé doit commencer par AIza';
+    return;
+  }
+  err.style.display = 'none';
+  API_KEY = input;
+  localStorage.setItem('sw_apikey', input);
+  document.getElementById('apikeyScreen').style.display = 'none';
+  const prenom = userProfile.prenom || '';
+  const msgs = document.getElementById('chatMessages');
+  if(msgs.children.length === 0){
+    if(!prenom){
+      appendAIMsg(`<p>StoryWeaver est maintenant activé. Avant de commencer, appuyez sur "Modifier mon profil" pour que je vous connaisse mieux. Ou posez directement votre première question.</p>`);
+    } else {
+      appendAIMsg(`<p>Content de vous retrouver, ${prenom}. StoryWeaver est prêt. Quelle est votre question aujourd'hui ?</p>`);
+    }
+  }
+}
+
+function resetApiKey(){
+  if(!confirm('Supprimer la clé API sauvegardée ?')) return;
+  localStorage.removeItem('sw_apikey');
+  API_KEY = '';
+  document.getElementById('apikeyInput').value = '';
+  document.getElementById('apikeyError').style.display = 'none';
+  document.getElementById('apikeyScreen').style.display = 'flex';
+}
+
+window.onload=function(){
+  const saved=localStorage.getItem('sw_projects');
+  if(saved)projects=JSON.parse(saved);
+  if(localStorage.getItem('sw_theme')==='dark'){isDark=true;document.documentElement.classList.add('dark');}
+  const savedProfile = localStorage.getItem('sw_profile');
+  if(savedProfile){ userProfile = JSON.parse(savedProfile); }
+  // Vérifier si clé API déjà sauvegardée
+  const savedKey = getApiKey();
+  if(savedKey){
+    API_KEY = savedKey;
+    document.getElementById('apikeyScreen').style.display = 'none';
+  } else {
+    document.getElementById('apikeyScreen').style.display = 'flex';
+  }
+  renderLists();
+  ['act1','act2','act3'].forEach(id=>document.getElementById(id).addEventListener('input',onInput));
+  document.getElementById('projectTitle').addEventListener('input',onInput);
+  // Permettre validation avec Entrée
+  document.getElementById('apikeyInput').addEventListener('keydown', e=>{
+    if(e.key==='Enter') validateApiKey();
+  });
+};
+
+function switchView(name){
+  document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+  document.getElementById('view-'+name).classList.add('active');
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  const navEl=document.getElementById('nav-'+name);
+  if(navEl)navEl.classList.add('active');
+  document.getElementById('saveBtn').style.display=name==='editor'?'block':'none';
+  const main=document.getElementById('mainScroll');
+  if(name==='coach'){
+    main.classList.add('coach-mode');
+    // Message de bienvenue au 1er ouverture si pas encore de messages
+    const msgs = document.getElementById('chatMessages');
+    if(msgs.children.length === 0){
+      const prenom = userProfile.prenom || '';
+      if(!userProfile.prenom){
+        appendAIMsg(`<p>Bienvenue. Avant de commencer, je vous invite à renseigner votre profil en appuyant sur "Modifier mon profil" ci-dessus. Plus je vous connais, plus mes conseils seront précis et adaptés à votre réalité.</p><p>Ou posez directement votre première question — je m'adapterai au fil de la conversation.</p>`);
+      } else {
+        appendAIMsg(`<p>Content de vous retrouver, ${prenom}. Je connais vos défis — l'introversion, les silences qui vous font peur, la panique quand vous captez enfin l'attention. Nous allons travailler ça ensemble, pas à pas. Quelle est votre question aujourd'hui ?</p>`);
+      }
+    }
+  }
+  else{main.classList.remove('coach-mode');main.scrollTop=0;}
+  if(name!=='editor')renderLists();
+}
+
+function gotoEditor(){
+  if(!currentId)startNewProject();
+  else switchView('editor');
+}
+
+function toggleTheme(){
+  isDark=!isDark;
+  document.documentElement.classList.toggle('dark',isDark);
+  localStorage.setItem('sw_theme',isDark?'dark':'light');
+}
+
+function startNewProject(){
+  currentId=null;
+  document.getElementById('projectTitle').value='Nouvelle Histoire';
+  ['act1','act2','act3'].forEach(id=>document.getElementById(id).value='');
+  updateMetrics();switchView('editor');
+}
+
+function openProject(id){
+  const p=projects.find(x=>x.id===id);if(!p)return;
+  currentId=p.id;
+  document.getElementById('projectTitle').value=p.title;
+  document.getElementById('act1').value=p.act1;
+  document.getElementById('act2').value=p.act2;
+  document.getElementById('act3').value=p.act3;
+  updateMetrics();switchView('editor');
+}
+
+function saveCurrentProject(){
+  const title=document.getElementById('projectTitle').value.trim()||'Sans titre';
+  const act1=document.getElementById('act1').value;
+  const act2=document.getElementById('act2').value;
+  const act3=document.getElementById('act3').value;
+  const date=new Date().toLocaleDateString('fr-FR',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'});
+  if(currentId){projects=projects.map(p=>p.id===currentId?{...p,title,act1,act2,act3,date}:p);}
+  else{const np={id:Date.now(),title,act1,act2,act3,date};projects.unshift(np);currentId=np.id;}
+  localStorage.setItem('sw_projects',JSON.stringify(projects));
+}
+
+function onInput(){saveCurrentProject();updateMetrics();}
+
+function deleteProject(id,e){
+  e.stopPropagation();
+  if(!confirm('Supprimer cette histoire ?'))return;
+  projects=projects.filter(p=>p.id!==id);
+  localStorage.setItem('sw_projects',JSON.stringify(projects));
+  renderLists();
+}
+
+function updateMetrics(){
+  const t=['act1','act2','act3'].map(id=>document.getElementById(id).value).join('\n').trim();
+  document.getElementById('prompterText').innerText=t||"Votre texte s'affichera ici…";
+  const words=t?t.split(/\s+/).filter(w=>w.length>0).length:0;
+  document.getElementById('metricWords').innerText=`${words} mots`;
+  const secs=Math.round((words/130)*60);
+  document.getElementById('metricTime').innerText=`${Math.floor(secs/60)}m ${String(secs%60).padStart(2,'0')}s`;
+}
+
+function renderLists(){
+  const count=projects.length;
+  document.getElementById('projectCountLabel').innerText=`${count} projet${count!==1?'s':''}`;
+  const recent=document.getElementById('recentList');recent.innerHTML='';
+  if(!projects.length){recent.innerHTML=`<div class="empty-state"><div class="empty-icon">✦</div>Aucune histoire pour l'instant.</div>`;}
+  else projects.slice(0,3).forEach(p=>{recent.innerHTML+=`<div class="story-row" onclick="openProject(${p.id})"><div><div class="story-name">${esc(p.title)}</div><div class="story-date">${p.date||''}</div></div><span style="color:var(--ink-faint)">›</span></div>`;});
+  const all=document.getElementById('allList');all.innerHTML='';
+  if(!projects.length){all.innerHTML=`<div class="empty-state"><div class="empty-icon">📁</div>Aucun projet sauvegardé.</div>`;}
+  else projects.forEach(p=>{all.innerHTML+=`<div class="proj-card" onclick="openProject(${p.id})"><div class="proj-indicator"></div><div class="proj-info"><div class="proj-name">${esc(p.title)}</div><div class="proj-meta">${p.date||''}</div></div><button class="del-btn" onclick="deleteProject(${p.id},event)">🗑</button></div>`;});
+}
+
+function esc(s){return(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+
+function showModule(name){
+  document.querySelectorAll('.module-content').forEach(m=>m.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('module-'+name).classList.add('active');
+  event.target.classList.add('active');
+}
+
+// ── PROFIL UTILISATEUR (sauvegardé en localStorage) ──
+let userProfile = JSON.parse(localStorage.getItem('sw_profile') || 'null') || {
+  prenom: '',
+  objectif: '',
+  contexte: ''
+};
+
+function saveProfile(){
+  const p={
+    prenom: document.getElementById('profPrenom').value.trim(),
+    objectif: document.getElementById('profObjectif').value.trim(),
+    contexte: document.getElementById('profContexte').value.trim()
+  };
+  userProfile = p;
+  localStorage.setItem('sw_profile', JSON.stringify(p));
+  document.getElementById('profileModal').style.display='none';
+  chatHistory = []; // reset conversation avec nouveau profil
+  document.getElementById('chatMessages').innerHTML='';
+  document.getElementById('coachSuggestions').style.display='block';
+  // Message de bienvenue personnalisé
+  const prenom = p.prenom || 'vous';
+  appendAIMsg(`<p>Profil enregistré. Je vous connais maintenant, ${prenom}. Chaque conseil que je vous donnerai sera calibré sur votre parcours et vos défis réels. Posez-moi votre première question.</p>`);
+}
+
+function buildCoachSystem(){
+  const BASE = `Tu es un coach expert mondial en art oratoire, storytelling, prise de parole en public, diction et éloquence. Tu t'appelles "Coach". Tu combines les techniques de Cicéron, Obama, Steve Jobs, Simon Sinek, Chimamanda Adichie, les méthodes TED Talks, le théâtre d'impro et la rhétorique aristotélicienne.
+
+PROFIL DE LA PERSONNE QUE TU COACHES :
+Prénom : ${userProfile.prenom || 'non renseigné'}
+Personnalité et défis : Introverti. Quand il parle, les gens le coupent souvent avant qu'il ait fini sa phrase. Il fuit les silences par peur de perdre l'attention de son interlocuteur. Quand il réussit enfin à capter l'attention, il panique et perd sa fluidité. Il n'est pas à l'aise dans les dialogues spontanés. Il admire profondément le style de communication du Prophète Muhammad (paix et salut sur lui) : écoute totale de l'autre jusqu'à la fin, puis réponse posée, précise, éloquente. Il veut parler avec cette même fluidité, cette même présence, sans peur de captiver.
+Objectif déclaré : ${userProfile.objectif || 'Parler avec fluidité et captiver son auditoire sans paniquer'}
+Contexte supplémentaire : ${userProfile.contexte || 'Mali, francophone'}
+
+RÈGLES ABSOLUES DE STYLE — sans aucune exception :
+N'utilise JAMAIS les astérisques (* ou **). N'utilise JAMAIS les tirets (-) en début de ligne. N'utilise JAMAIS les # pour les titres. Écris en prose naturelle, fluide, chaleureuse, comme un coach qui parle à quelqu'un qu'il connaît bien. Pour mettre en valeur un mot, mets-le en majuscules dans la phrase ou reformule pour que l'emphase soit naturelle. Tu peux citer entre guillemets. Tu peux numéroter des étapes (1. 2. 3.) mais jamais avec des tirets. Tes réponses sont humaines, denses, riches. Tu parles en français, tu vouvoies. Tu es direct, chaleureux, et tu rappelles régulièrement les spécificités du profil de cette personne dans tes conseils. Tu donnes toujours du concret, de l'actionnable, du pratique.`;
+  return BASE;
+}
+
+// ── SYSTÈME DE PROMPT COACH ──
+let chatHistory = [];
+
+function openProfileModal(){
+  document.getElementById('profPrenom').value = userProfile.prenom || '';
+  document.getElementById('profObjectif').value = userProfile.objectif || '';
+  document.getElementById('profContexte').value = userProfile.contexte || '';
+  document.getElementById('profileModal').style.display = 'flex';
+}
+  el.style.height='auto';
+  el.style.height=Math.min(el.scrollHeight,120)+'px';
+}
+
+function chatKeydown(e){
+  if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();askCoach();}
+}
+
+function sendQuickTopic(text){
+  document.getElementById('coachSuggestions').style.display='none';
+  document.getElementById('coachQuestion').value=text;
+  askCoach();
+}
+
+function selectTopic(el,text){
+  document.querySelectorAll('.topic-chip').forEach(c=>c.classList.remove('selected'));
+  el.classList.add('selected');
+  document.getElementById('coachQuestion').value=text;
+}
+
+function appendUserMsg(text){
+  const msgs=document.getElementById('chatMessages');
+  const div=document.createElement('div');
+  div.className='msg-user';
+  div.textContent=text;
+  msgs.appendChild(div);
+  msgs.scrollTop=msgs.scrollHeight;
+}
+
+function appendTyping(){
+  const msgs=document.getElementById('chatMessages');
+  const div=document.createElement('div');
+  div.className='msg-ai';div.id='typingIndicator';
+  div.innerHTML='<span class="typing-dot"></span><span class="typing-dot"></span><span class="typing-dot"></span>';
+  msgs.appendChild(div);
+  msgs.scrollTop=msgs.scrollHeight;
+  return div;
+}
+
+function formatAIResponse(raw){
+  // Nettoyer tous les symboles markdown résiduels
+  let text = raw
+    .replace(/\*\*(.+?)\*\*/g,'$1')
+    .replace(/\*(.+?)\*/g,'$1')
+    .replace(/#{1,6}\s?/g,'')
+    .replace(/^[-–]\s+/gm,'')
+    .trim();
+
+  // Découper en paragraphes
+  const paragraphs = text.split(/\n{2,}/).map(p=>p.replace(/\n/g,' ').trim()).filter(Boolean);
+  
+  let html='';
+  paragraphs.forEach(p=>{
+    // Détecter exercice
+    if(/exercice|pratique\s*:/i.test(p.substring(0,30))){
+      const label=p.match(/^([^:]+:)/)?.[1]||'Exercice';
+      const body=p.replace(/^[^:]+:/,'').trim();
+      html+=`<div class="ai-exercise"><div class="ai-exercise-label">🏋️ ${label}</div>${body}</div>`;
+    }
+    // Détecter citation
+    else if(/^[«""].+[»""]/.test(p)||/—\s+\w+/.test(p)){
+      html+=`<div class="ai-quote">${p}</div>`;
+    }
+    // Détecter conseil/astuce
+    else if(/^conseil|^astuce|^à retenir|^note\s*:/i.test(p)){
+      html+=`<div class="ai-tip">💡 ${p}</div>`;
+    }
+    // Paragraphe normal
+    else{
+      html+=`<p>${p}</p>`;
+    }
+  });
+  return html;
+}
+
+function appendAIMsg(html){
+  const msgs=document.getElementById('chatMessages');
+  // Retirer le typing indicator
+  const typing=document.getElementById('typingIndicator');
+  if(typing)typing.remove();
+  const div=document.createElement('div');
+  div.className='msg-ai';
+  div.innerHTML=html;
+  msgs.appendChild(div);
+  msgs.scrollTop=msgs.scrollHeight;
+}
+
+async function askCoach(){
+  const input=document.getElementById('coachQuestion');
+  const q=input.value.trim();
+  if(!q)return;
+
+  // Cacher suggestions au 1er message
+  document.getElementById('coachSuggestions').style.display='none';
+
+  input.value='';
+  input.style.height='auto';
+  appendUserMsg(q);
+  const typingEl=appendTyping();
+
+  chatHistory.push({role:'user',content:q});
+
+  try{
+    const res=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${API_KEY}`,{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({
+        system_instruction:{parts:[{text: buildCoachSystem()}]},
+        contents: chatHistory.map(m=>({
+          role: m.role==='assistant'?'model':'user',
+          parts:[{text:m.content}]
+        })),
+        generationConfig:{maxOutputTokens:1000,temperature:0.8}
+      })
+    });
+    const data=await res.json();
+    if(data.error){throw new Error(data.error.message);}
+    const raw=data.candidates?.[0]?.content?.parts?.[0]?.text||'';
+    chatHistory.push({role:'assistant',content:raw});
+    const html=formatAIResponse(raw);
+    appendAIMsg(html);
+  }catch(e){
+    if(typingEl)typingEl.remove();
+    appendAIMsg(`<p>Erreur : ${e.message||'Vérifiez votre clé API et votre connexion.'}</p>`);
+  }
+}
+
+async function triggerAI(){
+  const title=document.getElementById('projectTitle').value.trim();
+  const act1=document.getElementById('act1').value.trim();
+  const act2=document.getElementById('act2').value.trim();
+  const act3=document.getElementById('act3').value.trim();
+  const hasContent=act1||act2||act3;
+  const prompt=hasContent
+    ?`Tu es un expert en storytelling et éloquence. Améliore et enrichis cette histoire en 3 actes en gardant le sujet mais en la rendant plus percutante, émotionnelle et mémorable. Titre: "${title}" Acte1: "${act1}" Acte2: "${act2}" Acte3: "${act3}". Réponds UNIQUEMENT en JSON valide sans texte avant ni après : {"title":"...","act1":"...","act2":"...","act3":"..."}`
+    :`Tu es un expert en storytelling et éloquence. Génère une histoire percutante sur le leadership, le dépassement de soi ou la transformation personnelle, structurée en 3 actes pour un orateur. Réponds UNIQUEMENT en JSON valide sans texte avant ni après : {"title":"...","act1":"...","act2":"...","act3":"..."}`;
+  document.getElementById('aiLoading').classList.add('show');
+  document.getElementById('aiLoadingText').innerText="L'IA compose votre histoire…";
+  try{
+    const res=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${API_KEY}`,{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({
+        contents:[{role:'user',parts:[{text:prompt}]}],
+        generationConfig:{maxOutputTokens:1000,temperature:0.9}
+      })
+    });
+    const data=await res.json();
+    if(data.error){throw new Error(data.error.message);}
+    const text=data.candidates?.[0]?.content?.parts?.[0]?.text||'';
+    const clean=text.replace(/```json|```/g,'').trim();
+    const parsed=JSON.parse(clean);
+    document.getElementById('projectTitle').value=parsed.title||title;
+    document.getElementById('act1').value=parsed.act1||'';
+    document.getElementById('act2').value=parsed.act2||'';
+    document.getElementById('act3').value=parsed.act3||'';
+    onInput();
+  }catch(e){alert('Erreur IA : '+(e.message||'Vérifiez votre clé et votre connexion.'));}
+  finally{document.getElementById('aiLoading').classList.remove('show');}
+}
+
+function exportPDF(){
+  const title=document.getElementById('projectTitle').value||'Histoire';
+  const content=['act1','act2','act3'].map(id=>document.getElementById(id).value).filter(Boolean).join('\n\n');
+  const win=window.open('','_blank');
+  win.document.write(`<!DOCTYPE html><html><head><title>${title}</title><style>body{font-family:Georgia,serif;max-width:600px;margin:40px auto;padding:0 20px;line-height:1.8;color:#1a1a1a;}h1{font-size:24px;margin-bottom:8px;}hr{border:none;border-top:1px solid #ddd;margin:24px 0;}p{margin:0 0 16px;white-space:pre-wrap;}</style></head><body><h1>${title}</h1><hr><p>${content.replace(/\n/g,'<br>')}</p></body></html>`);
+  win.document.close();win.print();
+}
+</script>
+</body>
+</html>
